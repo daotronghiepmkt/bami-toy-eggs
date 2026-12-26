@@ -1,0 +1,2 @@
+import { Home } from './home.js'; import { Letters, Trace } from './write.js'; import { Gacha, Shelf } from './gacha.js'; import { Count } from './count.js'; import { English } from './english.js'; import { Title, Parents, Games } from './title.js'; import { Race, Fly, Peek, Smash } from './games.js';
+export const SCREENS = { title: Title, parents: Parents, home: Home, letters: Letters, trace: Trace, count: Count, english: English, gacha: Gacha, shelf: Shelf, games: Games, race: Race, fly: Fly, peek: Peek, smash: Smash };

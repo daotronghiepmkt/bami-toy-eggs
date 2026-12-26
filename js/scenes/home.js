@@ -1,0 +1,47 @@
+import { T, M, plastic, mesh, rbox, sph, cyl, tor, shadow, rnd, clamp, pick, TAU } from '../core.js';
+import { Screen } from '../app.js';
+import { room, lights, frame, makeToy, eggStatic, EGG_COLORS, proto, spin } from '../world.js';
+import { card, label, rr, egg, star, pill, ICON } from '../hud.js';
+import { SETS } from '../data.js';
+import STROKES from '../../assets/strokes.js';
+
+export function machine() {
+  const g = new T.Group(), red = '#f0402f', cream = '#fff3d6'; const add = (...a) => { const m = mesh(...a); g.add(m); return m; };
+  add(rbox(1.16, .16, 1.0, .07), '#c4291b', 0, .08); add(rbox(1.04, .84, .88, .12, 5), red, 0, .56); add(rbox(.82, .60, .06, .05), cream, 0, .58, .43); add(cyl(.50, .54, .14, 48), M.gold(), 0, 1.02); add(cyl(.56, .5, .08, 48), red, 0, 1.12);
+  const gl = new T.MeshStandardMaterial({ color: '#eaf8ff', transparent: true, opacity: .2, roughness: .03, metalness: .1, depthWrite: false }); const dome = add(sph(.70, 40), gl, 0, 1.70); dome.renderOrder = 5; add(cyl(.34, .46, .12, 40), red, 0, 2.36); add(cyl(.2, .34, .08, 40), M.gold(), 0, 2.45); add(sph(.12), red, 0, 2.55);
+  const st = add(tor(.3, .0001), red); st.visible = false;
+  const knob = new T.Group(); knob.position.set(0, .72, .48); knob.add(mesh(cyl(.185, .185, .06, 40), M.gold())); knob.children[0].rotation.x = Math.PI / 2; knob.add(mesh(rbox(.34, .085, .09, .04), M.gold(), 0, 0, .055)); knob.add(mesh(sph(.045), red, 0, 0, .1)); g.add(knob);
+  add(rbox(.34, .27, .08, .05), '#5b2a17', 0, .36, .45); add(rbox(.27, .20, .09, .04), plastic('#2b1512'), 0, .36, .452); add(rbox(.42, .05, .24, .025), M.gold(), 0, .225, .56);
+  for (const s of [-1, 1]) { const q = add(rbox(.13, .13, .03, .03), s < 0 ? '#35b6e8' : '#7bc93f', s * .29, .76, .465); q.rotation.z = Math.PI / 4; add(sph(.035, 14), M.chrome(), s * .33, .38, .46); }
+  const eggs = []; const pos = [[0, 0, 0], [.27, 0, .08], [-.27, .01, .06], [.12, 0, -.26], [-.14, 0, -.27], [.02, .02, .3], [.33, .10, -.18], [-.35, .10, -.17], [.27, .16, .32], [-.26, .15, .33], [.12, .27, .08], [-.17, .28, .02], [.02, .26, -.22], [.02, .29, .34], [.35, .32, .06], [-.38, .31, .10], [.2, .43, -.15], [-.1, .5, .14]];
+  pos.forEach(([x, y, z], i) => { const e = eggStatic(EGG_COLORS[i % 6]); e.scale.setScalar(.145); e.position.set(x, 1.30 + y, z); e.rotation.set(rnd(-1, 1), rnd(6), rnd(-1.2, 1.2)); e.userData.p0 = e.position.clone(); e.userData.r0 = e.rotation.clone(); g.add(e); eggs.push(e); });
+  shadow(g, true, true); dome.castShadow = dome.receiveShadow = false; for (const e of eggs) e.traverse(m => { m.castShadow = false; m.receiveShadow = false; }); g.userData = { knob, eggs, dome }; return g;
+}
+export function shelfUnit(cols, rows, w = .8, h = .85, d = .6, color = '#d9964f') { const g = new T.Group(), W = cols * w + .12, H = rows * h + .1, m = plastic(color, { roughness: .55 }), b = plastic('#f3c489', { roughness: .7 }); g.add(mesh(rbox(W, H, .06, .02), b, 0, H / 2, -d / 2)); for (let i = 0; i <= rows; i++) g.add(mesh(rbox(W + .06, .07, d, .025), m, 0, i * h + .035, 0)); for (const s of [-1, 1]) g.add(mesh(rbox(.08, H + .04, d, .03), m, s * W / 2, H / 2, 0)); return shadow(g); }
+export function strokeIcon(c, name, set, box, col, lw) { const S = STROKES[set][name]; let a = 1e9, b = -1e9, p = 1e9, q = -1e9; for (const s of S) for (const [x, y] of s) { a = Math.min(a, x); b = Math.max(b, x); p = Math.min(p, y); q = Math.max(q, y); } const k = Math.min(box / (b - a + 14), box / (q - p + 14)); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = col; c.lineWidth = lw; for (const s of S) { c.beginPath(); if (s.length === 1) { c.arc((s[0][0] - (a + b) / 2) * k, -(s[0][1] - (p + q) / 2) * k, lw * .62, 0, 7); c.fill(); continue; } s.forEach(([x, y], i) => { const X = (x - (a + b) / 2) * k, Y = -(y - (p + q) / 2) * k; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); } }
+
+export class Home extends Screen {
+  enter({ first } = {}) {
+    const s = this.scene; s.background = new T.Color('#ffd39c'); s.add(room({ theme: 'peach' })); lights(s, { area: 4 }); this.mc = machine(); this.mc.position.set(1.32, 0, -1.0); this.mc.rotation.y = -.28; this.mc.scale.setScalar(.98); s.add(this.mc);
+    const sh = this.sh = shelfUnit(2, 3, .62, .62, .5); sh.position.set(-1.55, 0, -1.75); sh.rotation.y = .3; s.add(sh); const own = this.app.owned(); const show = own.slice(-6);
+    for (let i = 0; i < 6; i++) { const id = show[i], o = id ? makeToy(id, this.app.gold(id)) : eggStatic(EGG_COLORS[i]); if (id) { o.scale.setScalar(.44); o.rotation.y = .35; } else { o.scale.setScalar(.17); } o.position.set(-.31 + (i % 2) * .62, .07 + (i >> 1) * .62 + (id ? 0 : .17), .02); sh.add(o); }
+    this.b = makeToy('bami'); this.b.scale.setScalar(1.28); this.b.userData.s = 1.28; this.b.position.set(-.12, .035, .35); s.add(this.b); this.pets = []; const pets = own.slice(-3).reverse(); (pets.length ? pets : ['ball']).forEach((id, i) => { const o = makeToy(id, this.app.gold(id)); const S = .82; o.scale.setScalar(S); o.userData.s = S; o.position.set([.95, -1.05, .5][i], .035, [.75, .85, 1.45][i]); o.rotation.y = [-.5, .55, -.2][i]; s.add(o); this.pets.push(o); });
+    this.au.play('home'); if (first) this.wait(.4).then(() => this.say(this.app.P.name.toLowerCase() === 'bami' ? 'vi:hello_bami' : 'vi:hello'));
+  }
+  layout(W, H, h, u) {
+    const land = W > H * 1.15, S = h.safe, cw = land ? Math.min((W - S.l - S.r - 230 * u) / 3, 170 * u) : Math.min((W - S.l - S.r - 16 * u * 4) / 3, 178 * u), ch = Math.min(cw * (land ? .92 : 1.12), H * .3), y = H - S.b - ch - 18 * u, tot = cw * 3 + 32 * u, x0 = (W - tot) / 2; const br = 39 * u;
+    frame(this.cam, W, H, land ? { at: [0, 1.22, -.2], w: 5, h: 2.75, dir: [0, .22, 1], top: 10 * u, bottom: ch + 26 * u } : { at: [0, 1.18, -.2], w: 3.55, h: 2.9, dir: [0, .26, 1], top: 60 * u, bottom: ch + br * 2 + 20 * u });
+    this.app.topbar({ home: false }); const P = this.app.P;
+    h.custom('who', S.l + 12 * u, S.t + 10 * u, 128 * u, 46 * u, (c, w, hh) => { pill(c, w, hh); c.fillStyle = P.color; c.beginPath(); c.arc(-w / 2 + 24 * u, 0, 18 * u, 0, 7); c.fill(); face(c, -w / 2 + 24 * u, 1 * u, 13 * u); label(c, P.name, -w / 2 + 48 * u, 0, 21 * u, { color: '#7a4a10', align: 'left', max: w - 58 * u }); }, () => { this.au.fx('tap'); this.app.go('title'); }, { still: true });
+    const C = (id, i, col, draw, name, voice) => h.custom(id, x0 + i * (cw + 16 * u), y, cw, ch, (c, w, hh, o) => { card(c, w, hh, 24 * u, col, o.press); c.save(); c.translate(0, -hh * .09); draw(c, Math.min(w, hh)); c.restore(); label(c, name, 0, hh * .355, 20 * u, { max: w * .88 }); }, () => { this.au.fx('tap'); this.say(voice); this.app.go(id); }, { delay: i * .06 });
+    C('letters', 0, '#ff7043', (c, s) => { strokeIcon(c, 'a', 'lower', s * .5, '#c23f1f', s * .155); strokeIcon(c, 'a', 'lower', s * .5, '#ffffff', s * .115); strokeIcon(c, 'a', 'lower', s * .5, '#ffd23f', s * .02); }, 'Tập viết', 'vi:m_write');
+    C('count', 1, '#2f9be8', (c, s) => { ['1', '2', '3'].forEach((n, i) => { c.save(); c.translate((i - 1) * s * .25, [s * .05, -s * .07, s * .06][i]); c.rotate([-.12, .04, .12][i]); label(c, n, 0, 0, s * .47, { color: ['#ffffff', '#ffd23f', '#ffffff'][i], edge: '#1766a8' }); c.restore(); }); }, 'Đếm số', 'vi:m_count');
+    C('english', 2, '#49b34e', (c, s) => { ['A', 'B', 'C'].forEach((n, i) => { c.save(); c.translate((i - 1) * s * .28, [s * .06, -s * .06, s * .07][i]); c.rotate([-.12, .05, .12][i]); label(c, n, 0, 0, s * .42, { color: ['#ffffff', '#ffd23f', '#ffffff'][i], edge: '#2a7d30' }); c.restore(); }); }, 'Tiếng Anh', 'vi:m_english');
+    const by = land ? y + ch / 2 : y - br - 14 * u, xL = land ? (x0 + S.l) / 2 : S.l + 18 * u + br, xR = land ? W - (x0 + S.r) / 2 : W - S.r - 18 * u - br; h.round('shelf', 'shelf', xL, by, br, '#b06a35', () => { this.au.fx('tap'); this.say('vi:m_shelf'); this.app.go('shelf'); }); h.round('gacha', 'egg', xR, by, br, '#ffc21f', () => { this.au.fx('tap'); this.say('vi:m_egg'); this.app.go('gacha'); }, { pulse: P.coins > 0, anim: P.coins > 0, badge: P.coins || null });
+    if (!land) h.round('games', 'play', W / 2, by, br * .92, '#9a5fd6', () => { this.au.fx('tap'); this.app.go('games'); }); else h.round('games', 'play', xR, by - br * 2 - 12 * u, br * .85, '#9a5fd6', () => { this.au.fx('tap'); this.app.go('games'); });
+  }
+  down(x, y) { const L = [this.b, ...this.pets, this.mc, this.sh], o = this.pickObj(x, y, L); if (!o) return; if (o === this.mc) { this.au.fx('tap'); return this.app.go('gacha'); } if (o === this.sh) { this.au.fx('tap'); return this.app.go('shelf'); } this.hop(o, .35); if (o === this.b) { this.au.fx('boing'); this.say(pick(['vi:hello', 'en:hello'])); } else { this.au.toy(o.userData.id); } }
+  update(dt, t) { this.b.rotation.y = Math.sin(t * .9) * .16; this.b.rotation.z = Math.sin(t * 1.8) * .025; for (const p of this.pets) spin(p, dt, 0, 6); this.mc.userData.eggs.forEach((e, i) => { e.position.y = e.userData.p0.y + Math.max(0, Math.sin(t * 1.2 + i * 2.1) - .92) * .5; }); }
+}
+// mat Bami toc bat up
+export function face(c, x, y, r) { c.fillStyle = '#ffd9b8'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#1f1a1a'; c.beginPath(); c.arc(x, y - r * .08, r * 1.12, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fill(); for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * .38, y + r * .18, r * .13, 0, 7); c.fill(); } c.lineWidth = r * .13; c.lineCap = 'round'; c.strokeStyle = '#94302a'; c.beginPath(); c.arc(x, y + r * .32, r * .32, .35, 2.8); c.stroke(); }
